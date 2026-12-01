@@ -489,6 +489,36 @@
   _apps(self, tile, labels, mux, args.named())
 }
 
+/// Draw exclusive regions in one row along the bottom of a DRAM CU.
+///
+/// `regions` is an array of `(tile-id, generation)` pairs, displayed as
+/// `TmGn` for tile m, generation g. Each box occupies at most one quarter of the row.
+#let exregs(self, tile, regions, fill: styles.app-fill) = {
+  if regions.len() == 0 { return }
+
+  let cu = tile + ".cu"
+  cetz.draw.get-ctx(ctx => {
+    let (cu-width, cu-height) = proxim.coord.resolve-node-size(ctx, 100%, 100%, relative-to: cu)
+    let columns = calc.max(4, regions.len())
+    let gap = calc.min(self.pad, cu-width / (columns * 4))
+    let width = (cu-width - (columns + 1) * gap) / columns
+    let height = cu-height / 4
+    let bottom = calc.min(self.pad, height)
+
+    for (index, (id, generation)) in regions.enumerate() {
+      let label = text(size: .8em)[T#(id)G#generation]
+      let (label-width, label-height) = cetz.util.measure(ctx, label)
+      let factor = calc.min(1, .9 * width / label-width, .9 * height / label-height)
+      proxim.node(
+        (in-south-west: (cu, (gap + index * (width + gap), bottom))),
+        scale(x: factor * 100%, y: factor * 100%, reflow: true, label),
+        width: width, height: height, inset: 0pt,
+        radius: 1pt, fill: fill, stroke: styles.app-stroke,
+      )
+    }
+  })
+}
+
 /// Draw a labeled endpoint marker.
 ///
 /// The endpoint is rendered as a small circle at `anchor` with its label centered / on top. Named
